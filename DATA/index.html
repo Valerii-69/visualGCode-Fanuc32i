@@ -1,9 +1,36 @@
-const repo = 'valerii-69/visualGCode-Fanuc32i';
-const path = 'DATA';
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>DATA — перелік файлів</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; }
+        li { margin: 8px 0; }
+        a { color: #0366d6; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Файли у папці DATA</h1>
+    <ul id="file-list">Завантаження...</ul>
 
-fetch(`https://api.github.com/repos/${repo}/contents/${path}`)
-  .then(res => res.json())
-  .then(files => {
-    const list = files.map(f => `<li><a href="${f.name}">${f.name}</a></li>`).join('');
-    document.body.innerHTML = `<ul>${list}</ul>`;
-  });
+    <script>
+        const repo = 'valerii-69/visualGCode-Fanuc32i';
+        const path = 'DATA';
+
+        fetch(`https://api.github.com/repos/${repo}/contents/${path}`)
+            .then(res => res.json())
+            .then(files => {
+                const list = files
+                    .filter(f => f.type === 'file')
+                    .map(f => `<li><a href="${f.name}">${f.name}</a></li>`)
+                    .join('');
+                document.getElementById('file-list').innerHTML = list || '<li>Файли не знайдено</li>';
+            })
+            .catch(err => {
+                document.getElementById('file-list').innerHTML = '<li>Помилка завантаження перелiку</li>';
+                console.error(err);
+            });
+    </script>
+</body>
+</html>
