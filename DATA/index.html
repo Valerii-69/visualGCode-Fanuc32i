@@ -1,1 +1,9 @@
+const repo = 'valerii-69/visualGCode-Fanuc32i';
+const path = 'DATA';
 
+fetch(`https://api.github.com/repos/${repo}/contents/${path}`)
+  .then(res => res.json())
+  .then(files => {
+    const list = files.map(f => `<li><a href="${f.name}">${f.name}</a></li>`).join('');
+    document.body.innerHTML = `<ul>${list}</ul>`;
+  });
