@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Універсальний візуалізатор ЧПУ (Fanuc 32i)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ЛІВА ПАНЕЛЬ: УПРАВЛІННЯ -->
+    <div class="panel left-panel">
+        <div class="panel-header">
+            <span>Керування</span>
+            <button id="btn-help" title="Довідка по G-кодах">?</button>
+        </div>
+        
+        <div class="controls">
+            <div class="mode-switch">
+                <label><input type="radio" name="machine-mode" value="lathe" checked> Токарний</label>
+<!--                <label><input type="radio" name="machine-mode" value="mill"> Фрезерний</label>-->
+            </div>
+            
+            <div class="file-import">
+                <label for="json-file" class="file-label">Імпорт JSON (співставлення)</label>
+                <input type="file" id="json-file" accept=".json" style="display: none;">
+                <label for="gcode-file-load" class="file-label">Завантажити код</label>
+                <input type="file" id="gcode-file-load" accept=".nc,.txt,.tap,.gcode" style="display: none;">
+                <button id="btn-save-gcode" class="file-label" style="border: none; cursor: pointer;">Зберегти код</button>
+				     <!-- НОВАЯ КНОПКА: Загрузка SVG -->
+                <label for="svg-file-load" class="file-label" style="background: #2d6a4f;">Завантажити SVG</label>
+                <input type="file" id="svg-file-load" accept=".svg" style="display: none;">
+            </div>
+        </div>
+        <!-- БЛОК: ІНФО ПРО ЗАГОТОВКУ -->
+        <div id="workpiece-info" class="workpiece-info">
+			<div class="info-item"><span>Заготовка[<span id="blink-hint">Перевірити команду (Підвід до заготовки)!!!</span>]:</span><span id="info-dia">Ø22 </span></div>
+            <div class="info-item"><span> Довжина:</span> <span id="info-len">42 мм </span></div>
+            <div class="info-item"><span> Матеріал:</span> <span id="info-mat">Сталь</span></div>
+        </div>
+        <textarea id="gcode-input" spellcheck="false">
+(--- Гвинт M10x30 - Розгорнута програма ---)
+G21 G90 G18
+[TEST: Перевірка аварійного зупину]
+[TEST: Перевірка наявності мастила]
+[TEST: Перевірка тиску гідравліки]
+[TEST: ALARM 401 - Обрив шлейфу]
+[TOOL: Встановити прохідний різець T0101]
+G00 X22 Z0 (Підвід до заготовки)
+
+(--- ЧОРНОВІ ПРОХОДИ (замість G71) ---)
+G01 Z-30 F0.2 (Прохід 1 по всій довжині)
+G01 X20
+G01 Z0
+G01 X17
+G01 Z-30 (Прохід 2)
+G01 X15
+G01 Z0
+G01 X14
+G01 Z-30 (Прохід 3)
+G00 X14
+G00 Z0
+
+[TEST: ALARM 430 - Несправність сервопривода осі Z]
+[TOOL: Встановити чистовий різець T0202]
+
+(--- ЧИСТОВИЙ КОНТУР (замість G70) ---)
+G01 Z-6 F0.1 (Точимо шийку під голівку)
+G01 Z-1
+G01 X0 (Торець голівки)
+G00 X14
+G01 Z-6 (Точимо саму голівку та стрижень)
+G01 X13
+G01 Z-30 (Прохід 4)
+G01 X12
+G01 Z-6
+G01 X11
+G01 Z-30 (Прохід 5)
+G01 X10
+G01 Z-6
+
+(--- ІМІТАЦІЯ РІЗЬБИ ---)
+G01 X8 Z-6
+G01 X10 Z-10
+G01 X8 Z-14
+G01 X10 Z-18
+G01 X8 Z-22
+G01 X10 Z-26
+G01 X8 Z-30
+G01 X0 (Відрізання)
+
+(--- КІНЕЦЬ ---)
+G00 X30 Z-30
+M30
+        </textarea>
+        
+        <div class="button-group">
+            <button id="btn-plot" style="background-color: #555;">Plot (Сцена)</button>
+			<button id="btn-step" style="background-color: #8a2be2;">1 Крок (2 Step)</button>
+            <button id="btn-start" style="background-color: #0e639c;">Запустити</button>
+        </div>
+    </div>
+
+    <!-- ПРАВА ПАНЕЛЬ: ВІЗУАЛІЗАЦІЯ -->
+    <div class="panel right-panel">
+        <div class="panel-header">Візуалізація</div>
+        
+        <div id="viewer-container">
+            <!-- Цифрове табло -->
+            <div id="dro-panel" class="dro-panel">
+                <div class="dro-item">
+                    <span class="dro-label">X:</span>
+                    <span id="dro-x" class="dro-value">0.000</span>
+                </div>
+                <div class="dro-item">
+                    <span class="dro-label">Z:</span>
+                    <span id="dro-z" class="dro-value">0.000</span>
+                </div>
+                <div class="dro-item">
+                    <span class="dro-label">Код:</span>
+                    <span id="dro-mode" class="dro-value">G0</span>
+                </div>
+				<div class="dro-item">
+					<span class="dro-label">Коррекция:</span>
+					<span id="dro-comp" class="dro-value">G40</span>
+				</div>
+                <div class="dro-item" style="margin-top: 5px; border-top: 1px solid #333; padding-top: 5px;">
+                    <span id="dro-desc" style="color: #aaa; font-size: 12px; text-align: left; width: 200px; display: block;">Очікування запуску...</span>
+                </div>
+            </div>
+
+            <!-- Контейнер для скролу -->
+            <div id="scroll-wrapper">
+            <!-- SVG ХОЛСТ -->
+            <svg id="canvas" viewBox="0 0 2000 2000">
+                <defs>
+                    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#cc0000" />
+                    </marker>
+                    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#00aa00" />
+                    </marker>
+                    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#0000cc" />
+                    </marker>
+                    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#999" />
+                    </marker>
+                </defs>
+                
+                <g id="layer-axes"></g>
+                <g id="layer-part"></g>
+                <g id="layer-path"></g>
+                <g id="layer-tool"></g>
+                <g id="layer-dimensions"></g>
+            </svg>
+			</div>
+			<!-- ІНФОРМАЦІЙНА ПАНЕЛЬ (ТРЕНАЖЕР) -->
+            <div id="tutor-panel" class="tutor-panel" style="display: none;">
+                <div class="tutor-header">
+                    <span id="tutor-title">Інформація</span>
+                </div>
+                <div id="tutor-content" class="tutor-content">
+                </div>
+                <button id="btn-tutor-continue">Продовжити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ ДОВІДКИ -->
+    <div id="help-sidebar" class="help-sidebar">
+        <div class="help-header">
+            <h3>Довідка: Fanuc 32i</h3>
+            <button id="btn-close-help">✖</button>
+        </div>
+        <div class="help-content">
+            <h4 style="margin-bottom: 5px; color: #4ec9b0;">Підготовчі функції (G)</h4>
+            <table>
+                <tr><th>Код</th><th>Опис</th></tr>
+                <tr><td>G00</td><td>Швидке позиціонування (підвід/відвід)</td></tr>
+                <tr><td>G01</td><td>Лінійна інтерполяція (робоча подача)</td></tr>
+                <tr><td>G02</td><td>Кругова інтерполяція за годинниковою стрілкою</td></tr>
+                <tr><td>G03</td><td>Кругова інтерполяція проти годинникової стрілки</td></tr>
+                <tr><td>G18</td><td>Вибір площини XZ (стандарт для токарних)</td></tr>
+                <tr><td>G17</td><td>Вибір площини XY (стандарт для фрезерних)</td></tr>
+                <tr><td>G19</td><td>Вибір площини YZ</td></tr>
+                <tr><td>G21</td><td>Метрична система (мм)</td></tr>
+                <tr><td>G40</td><td>Скасування корекції радіуса інструменту</td></tr>
+                <tr><td>G41/G42</td><td>Корекція радіуса інструменту (ліворуч/праворуч)</td></tr>
+                <tr><td>G90</td><td>Абсолютне програмування</td></tr>
+                <tr><td>G91</td><td>Відносне (інкрементальне) програмування</td></tr>
+                <tr><td>G96</td><td>Постійна швидкість різання (м/хв)</td></tr>
+                <tr><td>G97</td><td>Постійна частота обертання шпинделя (об/хв)</td></tr>
+                <tr><td>G71</td><td>Цикл чорнового точення</td></tr>
+                <tr><td>G70</td><td>Цикл чистового точення</td></tr>
+                <tr><td>G76</td><td>Цикл нарізання різьби</td></tr>
+            </table>
+			
+            <!-- НОВИЙ БЛОК: Аварії -->
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #ff5555;">Аварії та помилки (Alarms)</h4>
+            <div id="alarms-list-container" class="help-block">
+                <p style="color:#aaa;">Завантаження бази аварій...</p>
+            </div>
+
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #4ec9b0;">Фаски, галтелі та канавки</h4>
+			           <!-- БЛОК: Пояснения по адресам (F, I, K, R) -->
+            <div class="help-block" style="margin-bottom: 15px; border: 1px solid #4ec9b0;">
+                <p style="font-weight: bold; color: #4ec9b0; margin-bottom: 8px;">Пояснення до адрес (літер) у G-коді:</p>
+                
+                <p><strong style="color: #ffcc00;">F</strong> — <strong>Швидкість подачі (Feed Rate)</strong><br>
+                Задає швидкість руху різця під час різання. Одиниці виміру залежать від режиму: мм/хв (G94) або мм/об (G95).<br>
+                <em>Приклад:</em> <code>G01 Z-30 F0.2</code> (подача 0.2 мм за один оберт шпинделя).</p>
+
+                <p><strong style="color: #ffcc00;">I</strong> — <strong>Параметр дуги або циклу</strong><br>
+                У круговій інтерполяції (G02/G03) — відстань від початкової точки дуги до її центру по осі X. У циклі проточки канавки (G75) — глибина одного врізання (крок подачі) по осі X.<br>
+                <em>Приклад:</em> <code>G75 X18.0 I1.5</code> (врізання на глибину 1.5 мм за один прохід).</p>
+
+                <p><strong style="color: #ffcc00;">K</strong> — <strong>Припуск або зсув по осі Z</strong><br>
+                У токарних циклах (G71, G72, G73) — величина та напрямок припуску (залишку металу) по осі Z для чорнової обробки. У простому кадрі G01 може вказувати на розмір фаски по Z.<br>
+                <em>Приклад:</em> <code>G01 X20 K-2.0</code> (фаска 2 мм при русі до X20).</p>
+
+                <p><strong style="color: #ffcc00;">R</strong> — <strong>Радіус</strong><br>
+                У круговій інтерполяції (G02/G03) — радіус дуги. У циклі G71/G72/G73 — величина відведення (відскоку) різця для видалення стружки. У токарних циклах з фаскою/галтеллю — радіус закруглення кута.<br>
+                <em>Приклад:</em> <code>G01 X20 R2.0</code> (радіус закруглення 2 мм).</p>
+                
+                <hr style="border-color: #444; margin: 10px 0;">
+
+                <!-- ДОБАВЛЕННЫЕ АДРЕСА -->
+                <p><strong style="color: #ffcc00;">X</strong> — <strong>Координата по осі X (діаметр)</strong><br>
+                Вказує цільову точку по осі X. У токарних верстатах програмується в діаметрах (а не в радіусах).<br>
+                <em>Приклад:</em> <code>G01 X20</code> (переміщення до діаметра 20 мм).</p>
+
+                <p><strong style="color: #ffcc00;">Z</strong> — <strong>Координата по осі Z (довжина)</strong><br>
+                Вказує цільову точку по осі Z (відлік зазвичай ведеться від правого торця деталі).<br>
+                <em>Приклад:</em> <code>G01 Z-30</code> (переміщення на 30 мм вліво від нуля).</p>
+
+                <p><strong style="color: #ffcc00;">U</strong> — <strong>Приріст (інкремент) по осі X</strong><br>
+                Використовується в інкрементальному режимі (G91) або в циклах. Задає величину переміщення по X відносно поточної позиції.<br>
+                <em>Приклад:</em> <code>G01 U5.0</code> (переміститися на 5 мм по X від поточної точки).</p>
+
+                <p><strong style="color: #ffcc00;">W</strong> — <strong>Приріст (інкремент) по осі Z</strong><br>
+                Аналогічно U, але для осі Z. Використовується в інкрементальному режимі або для завдання припуску в циклах.<br>
+                <em>Приклад:</em> <code>G01 W-5.0</code> (переміститися на 5 мм вліво по Z).</p>
+
+                <p><strong style="color: #ffcc00;">P</strong> — <strong>Номер початкового кадру (або параметр циклу)</strong><br>
+                У циклах G71, G72, G73 — вказує номер кадру (N), з якого починається опис контуру деталі. У циклі G75 (канавка) може задавати крок по осі X.<br>
+                <em>Приклад:</em> <code>G71 P100 Q200</code> (контур починається з кадру N100, закінчується N200).</p>
+
+                <p><strong style="color: #ffcc00;">Q</strong> — <strong>Номер кінцевого кадру (або параметр циклу)</strong><br>
+                У циклах G71, G72, G73 — вказує номер кадру (N), на якому закінчується опис контуру деталі.<br>
+                <em>Приклад:</em> <code>G71 P100 Q200</code> (кінець контуру — кадр N200).</p>
+
+                <p><strong style="color: #ffcc00;">S</strong> — <strong>Швидкість обертання шпинделя</strong><br>
+                Задає частоту обертання шпинделя в об/хв (G97) або швидкість різання в м/хв (G96).<br>
+                <em>Приклад:</em> <code>S1500 M03</code> (1500 об/хв, обертання за годинниковою стрілкою).</p>
+
+                <p><strong style="color: #ffcc00;">T</strong> — <strong>Номер інструменту та корекції</strong><br>
+                Формат зазвичай T0101, де перші дві цифри — номер інструменту в револьверній головці, другі дві — номер корекції (зносу/геометрії).<br>
+                <em>Приклад:</em> <code>T0101</code> (інструмент 1, корекція 1).</p>
+
+            </div>
+            <div class="help-block">
+                <p><strong>Фаска (Chamfer)</strong><br>
+                Задається в кадрі <code>G01</code> адресами <code>I</code> або <code>K</code>.<br>
+                <em>Приклад:</em> <code>G01 X20 K-2.0</code> (фаска 2 мм).</p>
+                <p><strong>Галтель / Закруглення (Rounding)</strong><br>
+                Задається в кадрі <code>G01</code> адресом <code>R</code>.<br>
+                <em>Приклад:</em> <code>G01 X20 R2.0</code> (радіус закруглення 2 мм).</p>
+                <p><strong>Проточка канавки (Grooving)</strong><br>
+                Виконується циклом <code>G75</code>.<br>
+                <em>Приклад:</em> <code>G75 X18.0 I1.5</code> (врізання до Ø18).</p>
+            </div>
+            <p><i>*У поточній версії візуалізатора ці команди обробляються як коментарі.</i></p>
+        </div>
+	</div>
+
+    <!-- Підключаємо базу аварій -->
+    <script src="alarms_db.js"></script>
+	<script src="fanuc-emulator_02.js"></script>
+    <script src="script_02.js"></script>
+</body>
+</html>
