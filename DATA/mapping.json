@@ -1,0 +1,14 @@
+{
+  "description": "Сопоставление G-кодов и координат инструмента для Fanuc 32i",
+  "codes": {
+    "G0": { "name": "Rapid", "color": "#ff0000", "feed": 5000 },
+    "G1": { "name": "Linear", "color": "#0000ff", "feed": 100 },
+    "G2": { "name": "CW Arc", "color": "#00ff00", "feed": 100 },
+    "G3": { "name": "CCW Arc", "color": "#00ff00", "feed": 100 }
+  },
+  "workpiece": {
+    "diameter": 16,
+    "length": 60,
+    "material": "Steel"
+  }
+}

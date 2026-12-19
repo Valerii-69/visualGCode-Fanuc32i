@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 480" width="160" height="480">
+  <!-- Ось вращения (необязательно, можно удалить) -->
+  <line x1="80" y1="0" x2="80" y2="480" stroke="#999" stroke-width="1" stroke-dasharray="5 5"/>
+
+  <!-- Контур заклёпки: шляпка Ø12×6 + стержень Ø6×34 -->
+  <path d="M 20 20
+           L 140 20
+           L 140 80
+           L 110 80
+           L 110 420
+           L 50 420
+           L 50 80
+           L 20 80
+           Z"
+        fill="none"
+        stroke="#000"
+        stroke-width="2"/>
+</svg>
