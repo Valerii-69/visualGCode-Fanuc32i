@@ -1184,6 +1184,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 5000);
     }
 
+	    // --- МОДАЛЬНОЕ ОКНО HELP ---
+    const btnHelpModal = document.getElementById('btn-help-modal');
+    const helpModal = document.getElementById('help-modal');
+    const btnCloseModal = document.getElementById('btn-close-modal');
+
+    if (btnHelpModal && helpModal) {
+        btnHelpModal.addEventListener('click', () => {
+            helpModal.style.display = 'flex';
+        });
+        btnCloseModal.addEventListener('click', () => {
+            helpModal.style.display = 'none';
+        });
+        // Закрытие по клику на фон
+        helpModal.addEventListener('click', (e) => {
+            if (e.target === helpModal) helpModal.style.display = 'none';
+        });
+    }
+	
     updateAxisLengths();
     updateWorkpieceInfo();
     renderAlarmsDb();
