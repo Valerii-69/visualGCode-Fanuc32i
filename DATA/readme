@@ -14,3 +14,19 @@
 Для збереження відредагованого G-коду у вікні редактора цієї програми,
 використовується кнопка "Зберегти G-код" (program(NN).nc з G-Code зберігається в папці ..\Users\(User_Name)\Downloads\).
 Для завантаження шаблону заклепки у вікні редактора цієї програми використовується кнопка "Завантажити приклад SVG виробу".
+
+The DATA folder contains:
+JSON files describing the primary parameters for workpieces to be machined on a Weisser ML-1L lathe;
+NC files containing G-code programs for operating this lathe via a Fanuc 32i CNC system;
+and a sample file, `заклёпка.svg` (rivet.svg), for testing contour-following commands.
+
+You should create a corresponding DATA folder on your local device/PC—in any location 
+of your choosing—and copy all the NC, JSON, and SVG files into it. 
+The DATA folder is located on the server at: https://valerii-69.github.io/visualGCode-Fanuc32i/DATA/
+
+To load a JSON file into the application—once you have created the local DATA folder 
+and populated it with the files—use the "Import JSON example (mapping)" button. 
+To load an NC file, use the "Load G-code example" button. 
+To save G-code that has been edited within the application's editor window, 
+use the "Save G-code" button (the file, named `program(NN).nc`, will be saved to your `..\Users\(User_Name)\Downloads\` folder). 
+To load the rivet template into the editor window, use the "Load SVG product example" button.
